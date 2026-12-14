@@ -16,7 +16,8 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-14
+    timeout-minutes: 60
     env:
       BUNDLE_ID: ${{ github.event.inputs.bundle_id || 'com.tfcekyxh.wordbook' }}
       SIGNING_READY: ${{ secrets.SIGNING_P12_BASE64 != '' && secrets.SIGNING_P12_PASSWORD != '' && secrets.SIGNING_PROFILE_BASE64 != '' && secrets.SIGNING_TEAM_ID != '' }}
