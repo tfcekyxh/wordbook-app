@@ -12,7 +12,7 @@ on:
       - ios/sidestore
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -99,3 +99,20 @@ jobs:
             ios/build/output/signed/*.sha256
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish unsigned IPA as downloadable release asset
+        uses: softprops/action-gh-release@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: ios-sidestore-latest
+          name: Wordbook iOS - SideStore (unsigned IPA)
+          body: |
+            Unsigned iOS build from the `ios/sidestore` branch.
+            Install with SideStore; it re-signs the IPA with your Apple ID.
+            Check the `.sha256` file before installing.
+          prerelease: true
+          overwrite_files: true
+          files: |
+            ios/build/output/Wordbook-SideStore.ipa
+            ios/build/output/Wordbook-SideStore.ipa.sha256
