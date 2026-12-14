@@ -7,10 +7,14 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "backup:mail": "node scripts/backup-mail.js"
+    "backup:mail": "node scripts/backup-mail.js",
+    "demo": "node demo/record.mjs"
   },
   "dependencies": {
     "better-sqlite3": "^11.8.1",
     "express": "^4.21.2"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.64.0"
   }
 }

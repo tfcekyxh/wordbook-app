@@ -2,6 +2,8 @@
 
 移动端风格的本地单词本：Express + SQLite，支持回车录入、异步中文释义、用户自定义标签、默认标签、搜索与月度数据库备份。
 
+![单词本演示](demo/output/demo.gif)
+
 ## 运行
 
 ```bash
@@ -56,6 +58,18 @@ npm run backup:mail
 ```
 
 更多说明见 `BACKUP.md`。
+
+## 演示录制
+
+演示 GIF 参考 `trae_projects/myinterviewquestion` 的方案：Playwright `page.screencast` 录 webm，`ffmpeg` + `gifski` 转 390px 宽、12fps 的 GIF。录制使用独立端口 `3301` 和 `demo/.db/demo.db`，不会碰真实数据。
+
+```bash
+npx playwright install chromium ffmpeg  # 首次
+brew install ffmpeg gifski             # 转码依赖
+npm run demo                           # 录制并生成 demo/output/demo.gif
+```
+
+GIF 已随仓库提交，直接内嵌在本文顶部。原始 webm 和演示数据库不会提交。
 
 ## 技术栈
 

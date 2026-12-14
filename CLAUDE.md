@@ -88,6 +88,10 @@ npm start
 - 表结构变更必须增量迁移，旧数据保持可用。
 - 删除单词需要确认；标签弹层内不提供全局删除入口。
 
+## 演示录制
+
+参考 `trae_projects/myinterviewquestion`：用 Playwright `page.screencast` 录制，ffmpeg + gifski 转为 390px 宽、12fps 的 `demo/output/demo.gif`，并嵌入 README 顶部。`npm run demo` 应自起隔离服务（端口 3301、库 `demo/.db/demo.db`），不得碰真实数据；原始 webm 与演示数据库不提交。
+
 ## 月度备份
 
 参考 `trae_projects/myresume` 的实现：应用内定时器 + Resend 兼容 HTTP API，不用 SMTP，也不依赖外部自动化。
