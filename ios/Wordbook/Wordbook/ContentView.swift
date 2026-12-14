@@ -89,6 +89,14 @@ struct ContentView: View {
             } message: {
                 Text(store.loadError ?? "")
             }
+            .onAppear {
+                guard ProcessInfo.processInfo.environment["WORDBOOK_SCREENSHOT_SEED"] == "1" else { return }
+                switch ProcessInfo.processInfo.environment["WORDBOOK_SCREENSHOT_SHEET"] {
+                case "tags": pickingTagsFor = store.words.first
+                case "meaning": reviewing = store.words.first
+                default: break
+                }
+            }
         }
     }
 

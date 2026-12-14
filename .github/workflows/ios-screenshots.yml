@@ -1,0 +1,76 @@
+name: iOS screenshots
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  screenshots:
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build simulator app
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project ios/Wordbook/Wordbook.xcodeproj \
+            -scheme Wordbook \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath ios/build/DerivedDataScreenshots \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+          find ios/build/DerivedDataScreenshots -type d -name 'Wordbook.app' | head -n 1
+
+      - name: Capture screenshots
+        run: |
+          set -euo pipefail
+          APP="$(find ios/build/DerivedDataScreenshots -type d -name 'Wordbook.app' | head -n 1)"
+          UDID="$(xcrun simctl list devices available | grep -E 'iPhone 1[5-9]|iPhone 2[0-9]' | head -n 1 | sed -E 's/.*\(([0-9A-Fa-f-]{36})\).*/\1/')"
+          echo "Simulator: $UDID"
+
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$APP"
+          mkdir -p screenshots
+
+          shoot() {
+            local name="$1" sheet="$2"
+            xcrun simctl terminate "$UDID" com.tfcekyxh.wordbook 2>/dev/null || true
+            if [ -n "$sheet" ]; then
+              xcrun simctl launch "$UDID" com.tfcekyxh.wordbook \
+                WORDBOOK_SCREENSHOT_SEED=1 WORDBOOK_SCREENSHOT_SHEET="$sheet"
+            else
+              xcrun simctl launch "$UDID" com.tfcekyxh.wordbook WORDBOOK_SCREENSHOT_SEED=1
+            fi
+            sleep 4
+            xcrun simctl io "$UDID" screenshot "screenshots/$name.png"
+          }
+
+          shoot 01-list ""
+          shoot 02-meaning "meaning"
+          shoot 03-tags "tags"
+
+          xcrun simctl terminate "$UDID" com.tfcekyxh.wordbook 2>/dev/null || true
+          xcrun simctl uninstall "$UDID" com.tfcekyxh.wordbook 2>/dev/null || true
+          ls -lh screenshots
+
+      - name: Publish screenshots to branch
+        run: |
+          set -euo pipefail
+          git config user.email "ci@users.noreply.github.com"
+          git config user.name "CI"
+          cp -R screenshots /tmp/wordbook-screenshots
+          git checkout --orphan ios-screenshots
+          git rm -rf . >/dev/null 2>&1 || true
+          cp -R /tmp/wordbook-screenshots/. .
+          git add -f ./*.png
+          git commit -m "iOS UI screenshots"
+          git push -f origin HEAD:ios-screenshots

@@ -50,6 +50,36 @@ final class WordbookStore: ObservableObject {
         db = database
         loadError = errorText
         reload()
+
+        // Screenshot-only seed data. Never enabled in a sideloaded release.
+        if ProcessInfo.processInfo.environment["WORDBOOK_SCREENSHOT_SEED"] == "1" {
+            seedScreenshotData()
+        }
+    }
+
+    private func seedScreenshotData() {
+        guard let db, words.isEmpty else { return }
+        do {
+            try db.run("INSERT INTO tags (name, is_default) VALUES ('考研', 1)")
+            try db.run("INSERT INTO tags (name, is_default) VALUES ('日常', 0)")
+            let samples: [(String, String, [String])] = [
+                ("apple", "苹果", ["苹果", "苹果果", "Apple fruit"]),
+                ("book", "书", ["书"]),
+                ("hello", "你好", ["你好"]),
+                ("world", "世界", ["世界"]),
+                ("computer", "计算机", ["计算机", "电脑"]),
+            ]
+            for (word, meaning, candidates) in samples {
+                try db.run("INSERT INTO words (word, meaning, candidates) VALUES (?, ?, ?)", [
+                    .text(word), .text(meaning), .text(Self.encodeCandidates(candidates)),
+                ])
+                let id = db.lastInsertRowID()
+                try db.run("INSERT INTO word_tags (word_id, tag_id) VALUES (?, 1)", [.integer(id)])
+            }
+            reload()
+        } catch {
+            print("screenshot seed failed: \(error)")
+        }
     }
 
     var filteredWords: [WordRecord] {
