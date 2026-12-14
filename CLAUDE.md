@@ -123,6 +123,7 @@ npm start
 - 构建/验证脚本：`scripts/verify-ios-sources.sh`（静态检查）、`scripts/run-store-e2e.sh`（宿主侧 Store E2E，27 项断言，无需 Xcode）、`scripts/build-ios-ipa.sh`（未签名 IPA）、`scripts/export-signed-ipa.sh`（可选真机证书签名）。
 - CI：`.github/workflows/ios-sidestore.yml` 在 `macos-15-intel` 上跑模拟器编译 + Store E2E（必跑）+ XCUITest（信息性）+ 打包 IPA 并发布到 `ios-sidestore-latest` release；`.github/workflows/ios-screenshots.yml` 生成界面截图并推到 `ios-screenshots` 分支。
 - 侧载：release 里的 `Wordbook-SideStore.ipa` 是**未签名**包，直接用 SideStore 安装（需 LocalDevVPN、信任证书、iOS 16+ 开发者模式）；免费证书 7 天有效，到期在 SideStore 内刷新，数据不丢。签名配置模板在 `ios/Signing/`，可选 secrets 见 `ios/README.md`。
+- **本机 IPA 交付位置**：构建发布的未签名 IPA 直接放在本机 iCloud Drive 根目录 `~/Library/Mobile Documents/com~apple~CloudDocs/Wordbook-SideStore.ipa`（当前为 v1.0.1 修复版，SHA256 `6a0aa3577a41c7b78c343ad4d5ec031867d318bfe716404cc510bd5da3574367`）。发布新版后需下载并覆盖该文件，再核对 SHA256 与 release 资产一致，iPhone 上可从「文件」App 的 iCloud Drive 直接打开安装。工作区另有同名 zip 交付包 `WorkBuddy/spaces/2026_12_13_15-35-43/ios-artifact/Wordbook-SideStore.zip`。
 - 改动 iOS 代码后必须：先跑 `bash scripts/verify-ios-sources.sh` 和 `bash scripts/run-store-e2e.sh`（当前 31 项断言），确认通过再提交；push 会自动重建并发布 IPA，需重新下载验证 SHA256 与 `MinimumOSVersion = 16.0`。
 - 释义输入框同步规则（`MeaningDisplay`）：显示值 = 草稿 ?? store 值；store 释义变化时，只有输入框**未聚焦**才丢弃草稿并刷新显示。候选切换属于外部更新，必须让卡片立即显示新释义；用户正在编辑时不能被覆盖。改动这部分务必保留对应 E2E（宿主侧 4 项策略断言 + XCUITest `testCandidateSwitchUpdatesVisibleCardMeaning`）。
 - 详细功能对照、E2E 说明、真机调试与侧载步骤见 `ios/README.md`。
