@@ -50,6 +50,14 @@ enum TranslationService {
     ]
 
     static func candidates(for word: String) async -> [String] {
+        // E2E only: deterministic candidates injected via launch environment.
+        if let fixture = ProcessInfo.processInfo.environment["WORDBOOK_TEST_CANDIDATES"] {
+            return fixture
+                .split(separator: "|")
+                .map { String($0).trimmingCharacters(in: .whitespacesAndNewlines) }
+                .filter { !$0.isEmpty }
+        }
+
         let normalized = word.lowercased()
         var candidates: [String] = []
         var seen = Set<String>()

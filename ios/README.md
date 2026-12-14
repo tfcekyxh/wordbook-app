@@ -74,6 +74,23 @@ bash scripts/build-ios-ipa.sh
 
 配置后工作流会额外产出 `ios/build/output/signed/Wordbook.ipa`。模板在 `ios/Signing/`，手动导出时替换 `teamID` 和 `provisioningProfiles` 即可。
 
+## E2E 测试
+
+XCUITest 用例在 `ios/Wordbook/WordbookUITests/`，由 CI 在 iOS 模拟器上自动运行。覆盖冷启动、即时添加、异步释义回填、重复词、候选切换、标签默认与分配、搜索、删除确认、冷重启数据保留、备份导出。
+
+测试通过启动环境变量注入隔离数据库（`WORDBOOK_TEST_DB`）和固定翻译候选（`WORDBOOK_TEST_CANDIDATES`），不依赖网络，也不影响生产数据。本地运行：
+
+```bash
+xcodebuild test \
+  -project ios/Wordbook/Wordbook.xcodeproj \
+  -scheme Wordbook \
+  -configuration Debug \
+  -sdk iphonesimulator \
+  -destination 'platform=iOS Simulator,name=iPhone 16' \
+  -only-testing:WordbookUITests \
+  CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO test
+```
+
 ## 验证清单
 
 - [ ] 模拟机编译通过（CI 第一步）。

@@ -245,6 +245,11 @@ final class WordbookStore: ObservableObject {
             throw StoreError.dataDirectory
         }
         try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
+
+        // E2E only: isolated database per test run. Production never sets this.
+        if let testName = ProcessInfo.processInfo.environment["WORDBOOK_TEST_DB"], !testName.isEmpty {
+            return directory.appendingPathComponent(testName).path
+        }
         return directory.appendingPathComponent("wordbook.db").path
     }
 

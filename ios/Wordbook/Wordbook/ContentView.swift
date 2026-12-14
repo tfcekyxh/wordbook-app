@@ -53,10 +53,12 @@ struct ContentView: View {
                     } label: {
                         Image(systemName: "square.and.arrow.up")
                     }
+                    .accessibilityIdentifier("exportBackupButton")
                     .accessibilityLabel("导出备份")
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Text("\(store.words.count)")
+                        .accessibilityIdentifier("wordCount")
                         .font(.footnote.monospacedDigit())
                         .foregroundStyle(.secondary)
                         .padding(.horizontal, 9)
@@ -93,6 +95,7 @@ struct ContentView: View {
     private var composer: some View {
         HStack(spacing: 8) {
             TextField("单词", text: $wordInput)
+                .accessibilityIdentifier("wordInput")
                 .textFieldStyle(.roundedBorder)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled(true)
@@ -106,6 +109,7 @@ struct ContentView: View {
             }
             .buttonStyle(.borderedProminent)
             .tint(Color(white: 0.35))
+            .accessibilityIdentifier("addWordButton")
             .accessibilityLabel("添加单词")
         }
     }
@@ -161,6 +165,7 @@ private struct WordCard: View {
                         .lineLimit(1)
                 }
                 .buttonStyle(.plain)
+                .accessibilityIdentifier("wordText-\(record.id)")
                 .accessibilityLabel("编辑 \(record.word) 标签")
 
                 Spacer(minLength: 4)
@@ -176,6 +181,7 @@ private struct WordCard: View {
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("swapMeaning-\(record.id)")
                     .accessibilityLabel("替换 \(record.word) 的释义")
                 }
 
@@ -185,6 +191,7 @@ private struct WordCard: View {
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(.secondary)
+                .accessibilityIdentifier("deleteWord-\(record.id)")
                 .accessibilityLabel("删除 \(record.word)")
             }
 
@@ -204,6 +211,7 @@ private struct WordCard: View {
             }
 
             TextField("释义", text: $meaning)
+                .accessibilityIdentifier("meaning-\(record.id)")
                 .textFieldStyle(.plain)
                 .autocorrectionDisabled(true)
                 .onSubmit { store.updateMeaning(id: record.id, meaning: meaning) }
@@ -212,6 +220,7 @@ private struct WordCard: View {
                 }
                 .accessibilityLabel("\(record.word) 的中文释义")
         }
+        .accessibilityIdentifier("wordCard-\(record.id)")
         .padding(14)
         .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
         .confirmationDialog("删除 “\(record.word)”？", isPresented: $showDelete, titleVisibility: .visible) {
@@ -276,11 +285,13 @@ private struct ReviewSheet: View {
                             Text(candidate)
                                 .foregroundStyle(.primary)
                         }
+                        .accessibilityIdentifier("candidate-\(candidate)")
                     }
                 }
 
                 Section("自定义") {
                     TextField("释义", text: $custom)
+                        .accessibilityIdentifier("customMeaningInput")
                         .autocorrectionDisabled(true)
                     Button {
                         store.updateMeaning(id: record.id, meaning: custom)
@@ -288,6 +299,7 @@ private struct ReviewSheet: View {
                     } label: {
                         Label("保存", systemImage: "checkmark")
                     }
+                    .accessibilityIdentifier("saveCustomMeaning")
                 }
             }
             .navigationTitle("释义")
@@ -333,6 +345,7 @@ private struct TagPickerSheet: View {
                                           ? "checkmark.square.fill" : "square")
                                 }
                                 .buttonStyle(.plain)
+                                .accessibilityIdentifier("tagCheckbox-\(tag.name)")
                                 .accessibilityLabel("选择 \(tag.name)")
 
                                 Text(tag.name)
@@ -345,6 +358,7 @@ private struct TagPickerSheet: View {
                                 }
                                 .buttonStyle(.plain)
                                 .foregroundStyle(tag.isDefault ? Color(white: 0.35) : Color.secondary)
+                                .accessibilityIdentifier("tagDefault-\(tag.name)")
                                 .accessibilityLabel(tag.isDefault ? "取消默认" : "设为默认")
                             }
                         }
@@ -353,6 +367,7 @@ private struct TagPickerSheet: View {
 
                 HStack(spacing: 8) {
                     TextField("标签", text: $newTag)
+                        .accessibilityIdentifier("newTagInput")
                         .textFieldStyle(.roundedBorder)
                         .autocorrectionDisabled(true)
                         .onSubmit(createTag)
@@ -362,6 +377,7 @@ private struct TagPickerSheet: View {
                             .frame(width: 30, height: 30)
                     }
                     .buttonStyle(.bordered)
+                    .accessibilityIdentifier("addTagButton")
                     .accessibilityLabel("新建标签")
                 }
                 .padding(.horizontal, 16)
@@ -378,6 +394,7 @@ private struct TagPickerSheet: View {
                 .tint(Color(white: 0.35))
                 .padding(.horizontal, 16)
                 .padding(.bottom, 12)
+                .accessibilityIdentifier("saveWordTags")
                 .accessibilityLabel("保存")
             }
             .navigationTitle("标签")
