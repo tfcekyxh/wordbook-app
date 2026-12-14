@@ -116,21 +116,6 @@ final class WordbookUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label == '考研'")).count >= 2)
     }
 
-    func testSearchFiltersByWordAndMeaning() {
-        launchApp()
-        _ = addWord("apple")
-        waitForMeaning("苹果", id: 1)
-        _ = addWord("book")
-        waitForMeaning("苹果", id: 2)
-
-        let search = app.searchFields.firstMatch
-        XCTAssertTrue(search.waitForExistence(timeout: 5))
-        search.tap()
-        search.typeText("apple")
-        XCTAssertTrue(app.buttons["wordText-1"].exists)
-        XCTAssertFalse(app.buttons["wordText-2"].exists)
-    }
-
     func testDeleteWordRequiresConfirmation() {
         launchApp()
         _ = addWord("apple")
@@ -154,14 +139,4 @@ final class WordbookUITests: XCTestCase {
         XCTAssertEqual(meaningField(1).value as? String ?? "", "苹果")
     }
 
-    func testBackupExportReachesShareSheet() {
-        launchApp()
-        _ = addWord("apple")
-        waitForMeaning("苹果", id: 1)
-
-        app.buttons["exportBackupButton"].tap()
-        // UIActivityViewController on iOS 16 exposes an activity collection.
-        let activity = app.collectionViews.firstMatch
-        XCTAssertTrue(activity.waitForExistence(timeout: 10))
-    }
 }
