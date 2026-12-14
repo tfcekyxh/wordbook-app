@@ -1,0 +1,413 @@
+import SwiftUI
+import UIKit
+
+struct ContentView: View {
+    @EnvironmentObject private var store: WordbookStore
+    @State private var wordInput = ""
+    @State private var reviewing: WordRecord?
+    @State private var pickingTagsFor: WordRecord?
+    @State private var exportURL: URL?
+
+    var body: some View {
+        NavigationStack {
+            ZStack(alignment: .bottom) {
+                Color(uiColor: .systemBackground)
+                    .ignoresSafeArea()
+
+                ScrollView {
+                    LazyVStack(spacing: 12) {
+                        if store.filteredWords.isEmpty {
+                            EmptyStateView()
+                                .padding(.top, 80)
+                        } else {
+                            ForEach(store.filteredWords) { record in
+                                WordCard(
+                                    record: record,
+                                    onReview: { reviewing = $0 },
+                                    onTags: { pickingTagsFor = $0 }
+                                )
+                            }
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.top, 12)
+                    .padding(.bottom, 110)
+                }
+
+                VStack(spacing: 8) {
+                    if let status = store.status {
+                        StatusToast(status: status)
+                    }
+                    composer
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .background(.bar)
+            }
+            .navigationTitle("单词本")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        exportURL = store.makeBackupURL()
+                    } label: {
+                        Image(systemName: "square.and.arrow.up")
+                    }
+                    .accessibilityLabel("导出备份")
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Text("\(store.words.count)")
+                        .font(.footnote.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 4)
+                        .background(Color(uiColor: .systemGray6), in: Capsule())
+                }
+            }
+            .searchable(text: $store.searchQuery, prompt: "搜索")
+            .sheet(item: $reviewing) { record in
+                ReviewSheet(record: record)
+            }
+            .sheet(item: $pickingTagsFor) { record in
+                TagPickerSheet(record: record)
+            }
+            .sheet(isPresented: Binding(
+                get: { exportURL != nil },
+                set: { if !$0 { exportURL = nil } }
+            )) {
+                if let exportURL {
+                    ShareSheet(items: [exportURL])
+                }
+            }
+            .alert("数据错误", isPresented: Binding(
+                get: { store.loadError != nil },
+                set: { _ in }
+            )) {
+                Button("知道了", role: .cancel) {}
+            } message: {
+                Text(store.loadError ?? "")
+            }
+        }
+    }
+
+    private var composer: some View {
+        HStack(spacing: 8) {
+            TextField("单词", text: $wordInput)
+                .textFieldStyle(.roundedBorder)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled(true)
+                .submitLabel(.done)
+                .onSubmit(submit)
+
+            Button(action: submit) {
+                Image(systemName: "plus")
+                    .font(.title3)
+                    .frame(width: 34, height: 34)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(Color(white: 0.35))
+            .accessibilityLabel("添加单词")
+        }
+    }
+
+    private func submit() {
+        let value = wordInput
+        wordInput = ""
+        guard let created = store.addWord(value) else { return }
+
+        Task {
+            let results = await TranslationService.candidates(for: created.word)
+            await MainActor.run {
+                guard let current = store.words.first(where: { $0.id == created.id }),
+                      current.meaning.isEmpty else { return }
+                store.updateMeaning(
+                    id: created.id,
+                    meaning: results.first ?? "",
+                    candidates: results,
+                    silent: true
+                )
+            }
+        }
+    }
+}
+
+private struct WordCard: View {
+    @EnvironmentObject private var store: WordbookStore
+    let record: WordRecord
+    let onReview: (WordRecord) -> Void
+    let onTags: (WordRecord) -> Void
+
+    @State private var meaning: String
+    @State private var showDelete = false
+
+    init(
+        record: WordRecord,
+        onReview: @escaping (WordRecord) -> Void,
+        onTags: @escaping (WordRecord) -> Void
+    ) {
+        self.record = record
+        self.onReview = onReview
+        self.onTags = onTags
+        _meaning = State(initialValue: record.meaning)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Button { onTags(record) } label: {
+                    Text(record.word)
+                        .font(.headline)
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("编辑 \(record.word) 标签")
+
+                Spacer(minLength: 4)
+
+                Text("#\(record.id)")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.tertiary)
+
+                if record.candidates.count > 1 {
+                    Button { onReview(record) } label: {
+                        Image(systemName: "arrow.left.arrow.right")
+                            .frame(width: 24, height: 24)
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.secondary)
+                    .accessibilityLabel("替换 \(record.word) 的释义")
+                }
+
+                Button { showDelete = true } label: {
+                    Image(systemName: "trash")
+                        .frame(width: 24, height: 24)
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
+                .accessibilityLabel("删除 \(record.word)")
+            }
+
+            if !record.tags.isEmpty {
+                Button { onTags(record) } label: {
+                    HStack(spacing: 6) {
+                        ForEach(record.tags) { tag in
+                            Text(tag.name)
+                                .font(.caption)
+                                .padding(.horizontal, 9)
+                                .padding(.vertical, 4)
+                                .background(Color(uiColor: .systemGray6), in: Capsule())
+                        }
+                    }
+                }
+                .buttonStyle(.plain)
+            }
+
+            TextField("释义", text: $meaning)
+                .textFieldStyle(.plain)
+                .autocorrectionDisabled(true)
+                .onSubmit { store.updateMeaning(id: record.id, meaning: meaning) }
+                .onChange(of: record.meaning) { _, newValue in
+                    if meaning.isEmpty { meaning = newValue }
+                }
+                .accessibilityLabel("\(record.word) 的中文释义")
+        }
+        .padding(14)
+        .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
+        .confirmationDialog("删除 “\(record.word)”？", isPresented: $showDelete, titleVisibility: .visible) {
+            Button("删除", role: .destructive) {
+                store.deleteWord(id: record.id)
+            }
+            Button("取消", role: .cancel) {}
+        }
+    }
+}
+
+private struct EmptyStateView: View {
+    var body: some View {
+        VStack(spacing: 8) {
+            Text("A")
+                .font(.system(size: 34, weight: .medium))
+                .foregroundStyle(.tertiary)
+                .frame(width: 64, height: 64)
+                .background(Color(uiColor: .systemGray6), in: RoundedRectangle(cornerRadius: 14))
+            Text("空")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
+private struct StatusToast: View {
+    let status: WordbookStore.Status
+
+    var body: some View {
+        Text(status.text)
+            .font(.footnote)
+            .foregroundStyle(.primary)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(.regularMaterial, in: Capsule())
+            .transition(.opacity)
+    }
+}
+
+private struct ReviewSheet: View {
+    @EnvironmentObject private var store: WordbookStore
+    @Environment(\.dismiss) private var dismiss
+    let record: WordRecord
+    @State private var custom: String
+
+    init(record: WordRecord) {
+        self.record = record
+        _custom = State(initialValue: record.meaning)
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section("释义") {
+                    ForEach(record.candidates, id: \.self) { candidate in
+                        Button {
+                            store.updateMeaning(id: record.id, meaning: candidate)
+                            dismiss()
+                        } label: {
+                            Text(candidate)
+                                .foregroundStyle(.primary)
+                        }
+                    }
+                }
+
+                Section("自定义") {
+                    TextField("释义", text: $custom)
+                        .autocorrectionDisabled(true)
+                    Button {
+                        store.updateMeaning(id: record.id, meaning: custom)
+                        dismiss()
+                    } label: {
+                        Label("保存", systemImage: "checkmark")
+                    }
+                }
+            }
+            .navigationTitle("释义")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { dismiss() } label: {
+                        Image(systemName: "xmark")
+                    }
+                    .accessibilityLabel("关闭")
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+}
+
+private struct TagPickerSheet: View {
+    @EnvironmentObject private var store: WordbookStore
+    @Environment(\.dismiss) private var dismiss
+    let record: WordRecord
+    @State private var selected: Set<Int64> = []
+    @State private var newTag = ""
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                List {
+                    if store.tags.isEmpty {
+                        Text("空")
+                            .foregroundStyle(.secondary)
+                    } else {
+                        ForEach(store.tags) { tag in
+                            HStack(spacing: 10) {
+                                Button {
+                                    if selected.contains(tag.id) {
+                                        selected.remove(tag.id)
+                                    } else {
+                                        selected.insert(tag.id)
+                                    }
+                                } label: {
+                                    Image(systemName: selected.contains(tag.id)
+                                          ? "checkmark.square.fill" : "square")
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("选择 \(tag.name)")
+
+                                Text(tag.name)
+                                Spacer()
+
+                                Button {
+                                    store.setTagDefault(id: tag.id, isDefault: !tag.isDefault)
+                                } label: {
+                                    Image(systemName: tag.isDefault ? "star.fill" : "star")
+                                }
+                                .buttonStyle(.plain)
+                                .foregroundStyle(tag.isDefault ? Color(white: 0.35) : Color.secondary)
+                                .accessibilityLabel(tag.isDefault ? "取消默认" : "设为默认")
+                            }
+                        }
+                    }
+                }
+
+                HStack(spacing: 8) {
+                    TextField("标签", text: $newTag)
+                        .textFieldStyle(.roundedBorder)
+                        .autocorrectionDisabled(true)
+                        .onSubmit(createTag)
+
+                    Button(action: createTag) {
+                        Image(systemName: "plus")
+                            .frame(width: 30, height: 30)
+                    }
+                    .buttonStyle(.bordered)
+                    .accessibilityLabel("新建标签")
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+
+                Button {
+                    store.updateWordTags(id: record.id, tagIds: selected)
+                    dismiss()
+                } label: {
+                    Image(systemName: "checkmark")
+                        .frame(maxWidth: .infinity, minHeight: 34)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(Color(white: 0.35))
+                .padding(.horizontal, 16)
+                .padding(.bottom, 12)
+                .accessibilityLabel("保存")
+            }
+            .navigationTitle("标签")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { dismiss() } label: {
+                        Image(systemName: "xmark")
+                    }
+                    .accessibilityLabel("关闭")
+                }
+            }
+            .onAppear { selected = Set(record.tags.map(\.id)) }
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    private func createTag() {
+        let name = newTag
+        newTag = ""
+        store.createTag(name)
+    }
+}
+
+private struct ShareSheet: UIViewControllerRepresentable {
+    let items: [Any]
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: items, applicationActivities: nil)
+    }
+
+    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
+}

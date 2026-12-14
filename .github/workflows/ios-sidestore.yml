@@ -1,0 +1,100 @@
+name: iOS IPA (SideStore)
+
+on:
+  workflow_dispatch:
+    inputs:
+      bundle_id:
+        description: "Bundle identifier (must match the SideStore-signed app you want)"
+        required: false
+        default: "com.tfcekyxh.wordbook"
+  push:
+    branches:
+      - ios/sidestore
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    env:
+      BUNDLE_ID: ${{ github.event.inputs.bundle_id || 'com.tfcekyxh.wordbook' }}
+      SIGNING_READY: ${{ secrets.SIGNING_P12_BASE64 != '' && secrets.SIGNING_P12_PASSWORD != '' && secrets.SIGNING_PROFILE_BASE64 != '' && secrets.SIGNING_TEAM_ID != '' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: xcodebuild -version
+
+      - name: Compile check (iOS Simulator, no signing)
+        run: |
+          xcodebuild \
+            -project ios/Wordbook/Wordbook.xcodeproj \
+            -scheme Wordbook \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath ios/build/DerivedDataSim \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+
+      - name: Build unsigned IPA for SideStore
+        run: |
+          chmod +x scripts/build-ios-ipa.sh
+          BUNDLE_IDENTIFIER="$BUNDLE_ID" bash scripts/build-ios-ipa.sh "$GITHUB_WORKSPACE/ios/build/output"
+
+      - name: Import signing assets and export signed IPA (optional)
+        if: env.SIGNING_READY == 'true'
+        env:
+          P12_BASE64: ${{ secrets.SIGNING_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.SIGNING_P12_PASSWORD }}
+          PROFILE_BASE64: ${{ secrets.SIGNING_PROFILE_BASE64 }}
+          TEAM_ID: ${{ secrets.SIGNING_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          KEYCHAIN_PATH="$RUNNER_TEMP/wordbook-signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(openssl rand -base64 24)"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 3600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+
+          printf '%s' "$P12_BASE64" | base64 --decode > "$RUNNER_TEMP/signing.p12"
+          security import "$RUNNER_TEMP/signing.p12" \
+            -k "$KEYCHAIN_PATH" -P "$P12_PASSWORD" -A -t cert -f pkcs12
+          security list-keychains -d user -s "$KEYCHAIN_PATH"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: \
+            -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          printf '%s' "$PROFILE_BASE64" | base64 --decode \
+            > "$HOME/Library/MobileDevice/Provisioning Profiles/wordbook.mobileprovision"
+
+          chmod +x scripts/export-signed-ipa.sh
+          BUNDLE_ID="$BUNDLE_ID" \
+          TEAM_ID="$TEAM_ID" \
+          PROFILE_PATH="$HOME/Library/MobileDevice/Provisioning Profiles/wordbook.mobileprovision" \
+          EXPORT_OPTIONS="$GITHUB_WORKSPACE/ios/Signing/exportOptions-development.plist" \
+          ARCHIVE_PATH="$GITHUB_WORKSPACE/ios/build/Wordbook.xcarchive" \
+          OUTPUT_DIR="$GITHUB_WORKSPACE/ios/build/output/signed" \
+          bash scripts/export-signed-ipa.sh
+
+      - name: Verify artifacts
+        run: |
+          set -euo pipefail
+          ls -lh ios/build/output/*.ipa ios/build/output/*.sha256
+          unzip -l ios/build/output/Wordbook-SideStore.ipa | grep -E 'Payload/Wordbook.app/(Info.plist|Wordbook)$'
+          shasum -a 256 -c ios/build/output/Wordbook-SideStore.ipa.sha256
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: wordbook-sidestore-ipa
+          path: |
+            ios/build/output/*.ipa
+            ios/build/output/*.sha256
+            ios/build/output/signed/*.ipa
+            ios/build/output/signed/*.sha256
+          if-no-files-found: error
+          retention-days: 30

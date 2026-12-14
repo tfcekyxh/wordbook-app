@@ -6,3 +6,11 @@ wordbook-*.png
 wordbook-*.miora
 demo/.db/
 demo/output/raw/
+
+# iOS build artifacts and signing material
+ios/build/
+ios/Wordbook/DerivedData/
+*.ipa
+*.ipa.sha256
+*.p12
+*.mobileprovision

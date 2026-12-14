@@ -79,3 +79,12 @@ GIF 已随仓库提交，直接内嵌在本文顶部。原始 webm 和演示数�
 - 原生 HTML/CSS/JS
 
 项目规范见 `CLAUDE.md`。
+
+## iOS（SideStore）
+
+`ios/sidestore` 分支包含原生 SwiftUI 版适配工程、云端 IPA 构建工作流和侧载说明。核心数据模型、SQLite 表结构、异步释义与标签规则保持一致；Web 端与 CLI 部署不受影响。
+
+- 工程：`ios/Wordbook/Wordbook.xcodeproj`
+- 构建脚本：`scripts/build-ios-ipa.sh`
+- 工作流：`.github/workflows/ios-sidestore.yml`
+- 说明：`ios/README.md`
