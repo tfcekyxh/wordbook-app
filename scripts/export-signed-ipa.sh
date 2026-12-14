@@ -60,6 +60,7 @@ xcodebuild -exportArchive \
   -exportOptionsPlist "$PATCHED_OPTIONS"
 
 for ipa in "$OUTPUT_DIR"/*.ipa; do
-  shasum -a 256 "$ipa" > "$ipa.sha256"
+  name="$(basename "$ipa")"
+  (cd "$OUTPUT_DIR" && shasum -a 256 "$name" > "$name.sha256")
   echo "==> Signed IPA ready: $ipa"
 done

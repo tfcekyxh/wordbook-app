@@ -61,6 +61,6 @@ BUNDLE_ID="$(plutil -extract CFBundleIdentifier raw -o - "$APP/Info.plist")"
 echo "Bundle ID: $BUNDLE_ID"
 lipo -info "$APP/Wordbook"
 unzip -t "$IPA" | tail -n 1
-shasum -a 256 "$IPA" | tee "$IPA.sha256"
+(cd "$OUTPUT_DIR" && shasum -a 256 "$IPA_NAME" | tee "$IPA_NAME.sha256")
 
 echo "==> IPA ready: $IPA"

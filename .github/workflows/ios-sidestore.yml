@@ -86,7 +86,7 @@ jobs:
           set -euo pipefail
           ls -lh ios/build/output/*.ipa ios/build/output/*.sha256
           unzip -l ios/build/output/Wordbook-SideStore.ipa | grep -E 'Payload/Wordbook.app/(Info.plist|Wordbook)$'
-          shasum -a 256 -c ios/build/output/Wordbook-SideStore.ipa.sha256
+          (cd ios/build/output && shasum -a 256 -c Wordbook-SideStore.ipa.sha256)
 
       - name: Upload IPA
         uses: actions/upload-artifact@v4
