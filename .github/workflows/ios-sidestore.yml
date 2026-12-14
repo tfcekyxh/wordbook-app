@@ -57,8 +57,8 @@ jobs:
             -derivedDataPath ios/build/DerivedDataSim \
             -resultBundlePath ios/build/E2E.xcresult \
             -only-testing:WordbookUITests \
-            -test-timeoutsEnabled YES \
-            -testTimeout 90 \
+            -test-timeouts-enabled YES \
+            -maximum-test-execution-time-allowance 90 \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             test 2>&1 | tee ios/build/e2e-console.log
