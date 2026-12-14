@@ -2,6 +2,8 @@
 
 本目录是 `ios/sidestore` 分支专属的 iOS 适配工程。原有 Node/Express + SQLite Web 应用保持不变；iOS 端是原生 SwiftUI 应用，共享同一套数据模型、SQLite 表结构和交互规则。
 
+最新未签名 IPA 与 SHA256 由 CI 发布在 [GitHub Release](https://github.com/tfcekyxh/wordbook-app/releases/tag/ios-sidestore-latest)，直接用 SideStore 打开安装即可。
+
 ## 核心功能对照
 
 | Web 原实现 | iOS 实现 | 说明 |
