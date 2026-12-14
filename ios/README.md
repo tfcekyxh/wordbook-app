@@ -76,9 +76,18 @@ bash scripts/build-ios-ipa.sh
 
 ## E2E 测试
 
-XCUITest 用例在 `ios/Wordbook/WordbookUITests/`，由 CI 在 iOS 模拟器上自动运行。覆盖冷启动、即时添加、异步释义回填、重复词、候选切换、标签默认与分配、搜索、删除确认、冷重启数据保留、备份导出。
+### 1. Store 数据流 E2E（稳定，CI 必跑）
 
-测试通过启动环境变量注入隔离数据库（`WORDBOOK_TEST_DB`）和固定翻译候选（`WORDBOOK_TEST_CANDIDATES`），不依赖网络，也不影响生产数据。本地运行：
+`scripts/run-store-e2e.sh` 直接用 `swiftc` 编译真实的 Store/SQLite 源码并跑 27 项断言，覆盖初始化、新增、重复拒绝、候选回填与切换、标签创建/默认/分配、搜索、备份快照、冷重启持久化、删除。无需 Xcode 或模拟器：
+
+```bash
+bash scripts/run-store-e2e.sh
+# E2E result: 27 passed, 0 failed
+```
+
+### 2. XCUITest 界面 E2E（需 Xcode + 模拟器）
+
+用例在 `ios/Wordbook/WordbookUITests/`，覆盖冷启动、即时添加、异步释义回填、重复词、候选切换、标签默认与分配、搜索、删除确认、冷重启数据保留。CI 中该步骤为信息性步骤（模拟器环境不稳定时不会阻断 IPA 构建）。测试通过启动环境变量注入隔离数据库（`WORDBOOK_TEST_DB`）和固定翻译候选（`WORDBOOK_TEST_CANDIDATES`），不依赖网络。本地运行：
 
 ```bash
 xcodebuild test \

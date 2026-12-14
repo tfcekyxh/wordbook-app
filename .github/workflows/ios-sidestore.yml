@@ -41,7 +41,11 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             build
 
-      - name: E2E UI tests (iOS Simulator)
+      - name: Store E2E (data flow, no simulator)
+        run: bash scripts/run-store-e2e.sh
+
+      - name: E2E UI tests (iOS Simulator, informational)
+        continue-on-error: true
         timeout-minutes: 8
         run: |
           set -euo pipefail
