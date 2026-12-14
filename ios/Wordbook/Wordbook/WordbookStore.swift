@@ -52,7 +52,9 @@ final class WordbookStore: ObservableObject {
         reload()
 
         // Screenshot-only seed data. Never enabled in a sideloaded release.
-        if ProcessInfo.processInfo.environment["WORDBOOK_SCREENSHOT_SEED"] == "1" {
+        let processInfo = ProcessInfo.processInfo
+        if processInfo.environment["WORDBOOK_SCREENSHOT_SEED"] == "1"
+            || processInfo.arguments.contains("-WordbookScreenshotSeed") {
             seedScreenshotData()
         }
     }

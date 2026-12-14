@@ -90,8 +90,14 @@ struct ContentView: View {
                 Text(store.loadError ?? "")
             }
             .onAppear {
-                guard ProcessInfo.processInfo.environment["WORDBOOK_SCREENSHOT_SEED"] == "1" else { return }
-                switch ProcessInfo.processInfo.environment["WORDBOOK_SCREENSHOT_SHEET"] {
+                let info = ProcessInfo.processInfo
+                let seeded = info.environment["WORDBOOK_SCREENSHOT_SEED"] == "1"
+                    || info.arguments.contains("-WordbookScreenshotSeed")
+                guard seeded else { return }
+                let sheet = info.environment["WORDBOOK_SCREENSHOT_SHEET"]
+                    ?? info.arguments.first(where: { $0.hasPrefix("-WordbookScreenshotSheet=") })
+                        .map { String($0.dropFirst("-WordbookScreenshotSheet=".count)) }
+                switch sheet {
                 case "tags": pickingTagsFor = store.words.first
                 case "meaning": reviewing = store.words.first
                 default: break

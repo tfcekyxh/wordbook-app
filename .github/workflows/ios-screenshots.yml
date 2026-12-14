@@ -47,13 +47,15 @@ jobs:
           shoot() {
             local name="$1" sheet="$2"
             xcrun simctl terminate "$UDID" com.tfcekyxh.wordbook 2>/dev/null || true
+            xcrun simctl uninstall "$UDID" com.tfcekyxh.wordbook 2>/dev/null || true
+            xcrun simctl install "$UDID" "$APP"
             if [ -n "$sheet" ]; then
               xcrun simctl launch "$UDID" com.tfcekyxh.wordbook \
-                WORDBOOK_SCREENSHOT_SEED=1 WORDBOOK_SCREENSHOT_SHEET="$sheet"
+                -WordbookScreenshotSeed "-WordbookScreenshotSheet=$sheet"
             else
-              xcrun simctl launch "$UDID" com.tfcekyxh.wordbook WORDBOOK_SCREENSHOT_SEED=1
+              xcrun simctl launch "$UDID" com.tfcekyxh.wordbook -WordbookScreenshotSeed
             fi
-            sleep 4
+            sleep 5
             xcrun simctl io "$UDID" screenshot "screenshots/$name.png"
           }
 
