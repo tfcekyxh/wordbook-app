@@ -41,6 +41,33 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             build
 
+      - name: E2E UI tests (iOS Simulator)
+        run: |
+          set -euo pipefail
+          SIM="$(xcrun simctl list devices available | grep -E 'iPhone 1[5-9]|iPhone 2[0-9]' | head -n 1 | sed -E 's/^[[:space:]]*([^()]+) \(.*/\1/' | xargs)"
+          echo "Simulator: $SIM"
+          xcodebuild \
+            -project ios/Wordbook/Wordbook.xcodeproj \
+            -scheme Wordbook \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination "platform=iOS Simulator,name=$SIM" \
+            -derivedDataPath ios/build/DerivedDataSim \
+            -resultBundlePath ios/build/E2E.xcresult \
+            -only-testing:WordbookUITests \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            test
+
+      - name: Upload E2E results on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wordbook-e2e-failure
+          path: ios/build/E2E.xcresult
+          if-no-files-found: ignore
+          retention-days: 14
+
       - name: Build unsigned IPA for SideStore
         run: |
           chmod +x scripts/build-ios-ipa.sh
