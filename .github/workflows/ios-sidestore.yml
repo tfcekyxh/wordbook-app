@@ -71,6 +71,20 @@ jobs:
           tail -n 120 ios/build/e2e-console.log >> "$GITHUB_STEP_SUMMARY" || true
           echo '```' >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Publish E2E log to diagnostic branch
+        if: failure()
+        run: |
+          set -euo pipefail
+          git config user.email "ci@users.noreply.github.com"
+          git config user.name "CI"
+          cp ios/build/e2e-console.log /tmp/e2e-console.log
+          git checkout --orphan ci-e2e-log
+          git rm -rf . >/dev/null 2>&1 || true
+          cp /tmp/e2e-console.log e2e-console.log
+          git add -f e2e-console.log
+          git commit -m "E2E log for run $GITHUB_RUN_ID"
+          git push -f origin HEAD:ci-e2e-log
+
       - name: Upload E2E results
         if: always()
         uses: actions/upload-artifact@v4
