@@ -28,7 +28,7 @@
 
 ## 本地开发
 
-需要 macOS + Xcode 16（iOS 17+ SDK）：
+需要 macOS + Xcode 16（含 iOS 16 SDK）：
 
 ```bash
 open ios/Wordbook/Wordbook.xcodeproj

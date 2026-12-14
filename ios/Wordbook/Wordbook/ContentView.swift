@@ -47,7 +47,7 @@ struct ContentView: View {
             .navigationTitle("单词本")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
+                ToolbarItem(placement: .navigationBarLeading) {
                     Button {
                         exportURL = store.makeBackupURL()
                     } label: {
@@ -55,7 +55,7 @@ struct ContentView: View {
                     }
                     .accessibilityLabel("导出备份")
                 }
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .navigationBarTrailing) {
                     Text("\(store.words.count)")
                         .font(.footnote.monospacedDigit())
                         .foregroundStyle(.secondary)
@@ -207,7 +207,7 @@ private struct WordCard: View {
                 .textFieldStyle(.plain)
                 .autocorrectionDisabled(true)
                 .onSubmit { store.updateMeaning(id: record.id, meaning: meaning) }
-                .onChange(of: record.meaning) { _, newValue in
+                .onChange(of: record.meaning) { newValue in
                     if meaning.isEmpty { meaning = newValue }
                 }
                 .accessibilityLabel("\(record.word) 的中文释义")
@@ -293,7 +293,7 @@ private struct ReviewSheet: View {
             .navigationTitle("释义")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .navigationBarTrailing) {
                     Button { dismiss() } label: {
                         Image(systemName: "xmark")
                     }
@@ -383,7 +383,7 @@ private struct TagPickerSheet: View {
             .navigationTitle("标签")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .navigationBarTrailing) {
                     Button { dismiss() } label: {
                         Image(systemName: "xmark")
                     }
