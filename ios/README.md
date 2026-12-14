@@ -78,11 +78,11 @@ bash scripts/build-ios-ipa.sh
 
 ### 1. Store 数据流 E2E（稳定，CI 必跑）
 
-`scripts/run-store-e2e.sh` 直接用 `swiftc` 编译真实的 Store/SQLite 源码并跑 27 项断言，覆盖初始化、新增、重复拒绝、候选回填与切换、标签创建/默认/分配、搜索、备份快照、冷重启持久化、删除。无需 Xcode 或模拟器：
+`scripts/run-store-e2e.sh` 直接用 `swiftc` 编译真实的 Store/SQLite 源码并跑 31 项断言，覆盖初始化、新增、重复拒绝、候选回填与切换、标签创建/默认/分配、搜索、备份快照、冷重启持久化、释义同步策略（候选切换后输入框必须显示新值）、删除。无需 Xcode 或模拟器：
 
 ```bash
 bash scripts/run-store-e2e.sh
-# E2E result: 27 passed, 0 failed
+# E2E result: 31 passed, 0 failed
 ```
 
 ### 2. XCUITest 界面 E2E（需 Xcode + 模拟器）

@@ -115,6 +115,20 @@ func runStoreE2E() async {
             Check.equal(reopened.tags.count, 1, "冷重启后标签保留")
         }
 
+        // Meaning field sync policy (regression: candidate switch must not be swallowed by local draft).
+        Check.equal(
+            MeaningDisplay.display(draft: nil, stored: "苹果果"),
+            "苹果果",
+            "无草稿时输入框显示 store 新值（候选切换后可见）"
+        )
+        Check.equal(
+            MeaningDisplay.display(draft: "用户草稿", stored: "苹果果"),
+            "用户草稿",
+            "编辑中草稿优先"
+        )
+        Check.equal(MeaningDisplay.shouldDiscardDraft(isFocused: false), true, "非编辑态外部更新丢弃草稿")
+        Check.equal(MeaningDisplay.shouldDiscardDraft(isFocused: true), false, "编辑态外部更新保留草稿")
+
         // Delete + cascade.
         await MainActor.run {
             store.deleteWord(id: 1)

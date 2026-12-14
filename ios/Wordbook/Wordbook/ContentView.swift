@@ -155,7 +155,9 @@ private struct WordCard: View {
     let onReview: (WordRecord) -> Void
     let onTags: (WordRecord) -> Void
 
-    @State private var meaning: String
+    // nil = 跟随 store 的 record.meaning；非 nil = 用户正在编辑的草稿。
+    @State private var meaningDraft: String?
+    @FocusState private var meaningFocused: Bool
     @State private var showDelete = false
 
     init(
@@ -166,7 +168,13 @@ private struct WordCard: View {
         self.record = record
         self.onReview = onReview
         self.onTags = onTags
-        _meaning = State(initialValue: record.meaning)
+    }
+
+    private var meaningBinding: Binding<String> {
+        Binding(
+            get: { MeaningDisplay.display(draft: meaningDraft, stored: record.meaning) },
+            set: { meaningDraft = $0 }
+        )
     }
 
     var body: some View {
@@ -224,13 +232,19 @@ private struct WordCard: View {
                 .buttonStyle(.plain)
             }
 
-            TextField("释义", text: $meaning)
+            TextField("释义", text: meaningBinding)
                 .accessibilityIdentifier("meaning-\(record.id)")
                 .textFieldStyle(.plain)
                 .autocorrectionDisabled(true)
-                .onSubmit { store.updateMeaning(id: record.id, meaning: meaning) }
-                .onChange(of: record.meaning) { newValue in
-                    if meaning.isEmpty { meaning = newValue }
+                .focused($meaningFocused)
+                .onSubmit {
+                    let value = MeaningDisplay.display(draft: meaningDraft, stored: record.meaning)
+                    store.updateMeaning(id: record.id, meaning: value)
+                    meaningDraft = nil
+                }
+                .onChange(of: record.meaning) { _ in
+                    let discard = MeaningDisplay.shouldDiscardDraft(isFocused: meaningFocused)
+                    if discard { meaningDraft = nil }
                 }
                 .accessibilityLabel("\(record.word) 的中文释义")
         }

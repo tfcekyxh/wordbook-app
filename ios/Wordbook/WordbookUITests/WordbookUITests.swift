@@ -90,6 +90,26 @@ final class WordbookUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["已保存"].waitForExistence(timeout: 5))
     }
 
+    /// Regression: tapping a candidate must update the card's visible meaning field.
+    /// Previously the local @State kept the old value because onChange only synced when empty.
+    func testCandidateSwitchUpdatesVisibleCardMeaning() {
+        launchApp()
+        _ = addWord("apple")
+        waitForMeaning("苹果", id: 1)
+
+        XCTAssertEqual(meaningField(1).value as? String ?? "", "苹果", "切换前显示首个候选")
+        app.buttons["swapMeaning-1"].tap()
+        XCTAssertTrue(app.buttons["candidate-Apple fruit"].waitForExistence(timeout: 5))
+        app.buttons["candidate-Apple fruit"].tap()
+
+        waitForMeaning("Apple fruit", id: 1)
+        XCTAssertEqual(meaningField(1).value as? String ?? "", "Apple fruit", "切换后卡片显示新候选")
+
+        app.terminate()
+        launchApp()
+        XCTAssertEqual(meaningField(1).value as? String ?? "", "Apple fruit", "冷重启后显示切换后的释义")
+    }
+
     func testTagCreationDefaultAndAssignment() {
         launchApp()
         _ = addWord("apple")
