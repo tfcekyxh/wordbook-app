@@ -113,3 +113,15 @@ npm start
 - 默认标签自动打标，单词标签可单独修改。
 - 重复单词、空输入、删除、标签删除级联均正常。
 - 服务重启后所有记录仍在。
+
+## iOS / SideStore 分支（ios/sidestore）
+
+- 独立分支 `ios/sidestore`，tag `ios-sidestore-v1.0.0`。Web/Node 端保持不动，iOS 是原生 SwiftUI 适配，数据模型、SQLite 表结构与迁移、交互规则与 Web 端一致。
+- 工程在 `ios/Wordbook/Wordbook.xcodeproj`，最低 iOS 16（`IPHONEOS_DEPLOYMENT_TARGET = 16.0`）。用系统 `libsqlite3`，无第三方依赖；翻译走 MyMemory HTTPS + 离线兜底词典。
+- 平台差异：无 Node/Express 与本地 HTTP 服务；数据写在 `Application Support/wordbook.db`；月度邮件备份改为 `VACUUM INTO` 快照 + 系统分享面板，不打包任何邮件密钥。
+- 测试钩子仅用于测试/截图，生产默认关闭：`WORDBOOK_TEST_DB`（隔离数据库）、`WORDBOOK_TEST_CANDIDATES`（固定翻译候选）、启动参数 `-WordbookScreenshotSeed` / `-WordbookScreenshotSheet=`（种子数据与弹层截图）。
+- 构建/验证脚本：`scripts/verify-ios-sources.sh`（静态检查）、`scripts/run-store-e2e.sh`（宿主侧 Store E2E，27 项断言，无需 Xcode）、`scripts/build-ios-ipa.sh`（未签名 IPA）、`scripts/export-signed-ipa.sh`（可选真机证书签名）。
+- CI：`.github/workflows/ios-sidestore.yml` 在 `macos-15-intel` 上跑模拟器编译 + Store E2E（必跑）+ XCUITest（信息性）+ 打包 IPA 并发布到 `ios-sidestore-latest` release；`.github/workflows/ios-screenshots.yml` 生成界面截图并推到 `ios-screenshots` 分支。
+- 侧载：release 里的 `Wordbook-SideStore.ipa` 是**未签名**包，直接用 SideStore 安装（需 LocalDevVPN、信任证书、iOS 16+ 开发者模式）；免费证书 7 天有效，到期在 SideStore 内刷新，数据不丢。签名配置模板在 `ios/Signing/`，可选 secrets 见 `ios/README.md`。
+- 改动 iOS 代码后必须：先跑 `bash scripts/verify-ios-sources.sh` 和 `bash scripts/run-store-e2e.sh`，确认通过再提交；push 会自动重建并发布 IPA，需重新下载验证 SHA256 与 `MinimumOSVersion = 16.0`。
+- 详细功能对照、E2E 说明、真机调试与侧载步骤见 `ios/README.md`。
