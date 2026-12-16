@@ -49,6 +49,17 @@ enum TranslationService {
         "morning": "早晨",
     ]
 
+    /// 同步返回离线兜底候选，供新增单词时立即回填（不等网络）。
+    static func offlineCandidate(for word: String) -> String? {
+        if let fixture = ProcessInfo.processInfo.environment["WORDBOOK_TEST_CANDIDATES"] {
+            return fixture
+                .split(separator: "|")
+                .map { String($0).trimmingCharacters(in: .whitespacesAndNewlines) }
+                .first { !$0.isEmpty }
+        }
+        return fallbackDictionary[word.lowercased()]
+    }
+
     static func candidates(for word: String) async -> [String] {
         // E2E only: deterministic candidates injected via launch environment.
         if let fixture = ProcessInfo.processInfo.environment["WORDBOOK_TEST_CANDIDATES"] {
@@ -81,7 +92,7 @@ enum TranslationService {
         guard let url = URL(string: urlString) else { return Array(candidates.prefix(6)) }
 
         var request = URLRequest(url: url)
-        request.timeoutInterval = 8
+        request.timeoutInterval = 4
 
         do {
             let (data, response) = try await URLSession.shared.data(for: request)

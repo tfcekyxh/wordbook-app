@@ -30,6 +30,11 @@ final class WordbookStore: ObservableObject {
     @Published var searchQuery = ""
     @Published var status: Status?
     @Published private(set) var loadError: String?
+    @Published private(set) var translatingIDs: Set<Int64> = []
+
+    func setTranslating(_ value: Bool, id: Int64) {
+        if value { translatingIDs.insert(id) } else { translatingIDs.remove(id) }
+    }
 
     private let db: SQLiteDatabase?
     private var statusTask: Task<Void, Never>?

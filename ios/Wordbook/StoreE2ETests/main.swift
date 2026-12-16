@@ -115,6 +115,22 @@ func runStoreE2E() async {
             Check.equal(reopened.tags.count, 1, "冷重启后标签保留")
         }
 
+        // Progressive translation: offline candidate is available synchronously.
+        Check.equal(
+            TranslationService.offlineCandidate(for: "apple"), "苹果",
+            "离线词典同步返回兜底释义（无需等网络）"
+        )
+        Check.equal(
+            TranslationService.offlineCandidate(for: "zzz-unknown"), nil,
+            "未知词无离线兜底（走后台网络）"
+        )
+        await MainActor.run {
+            store.setTranslating(true, id: 99)
+            Check.equal(store.translatingIDs.contains(99), true, "翻译中状态可置位")
+            store.setTranslating(false, id: 99)
+            Check.equal(store.translatingIDs.contains(99), false, "翻译中状态可清除")
+        }
+
         // Meaning field sync policy (regression: candidate switch must not be swallowed by local draft).
         Check.equal(
             MeaningDisplay.display(draft: nil, stored: "苹果果"),

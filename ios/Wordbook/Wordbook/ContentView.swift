@@ -133,15 +133,29 @@ struct ContentView: View {
         wordInput = ""
         guard let created = store.addWord(value) else { return }
 
+        // 立即回填离线兜底，让卡片秒显释义；无兜底词则显示“翻译中”。
+        let offline = TranslationService.offlineCandidate(for: created.word)
+        if let offline {
+            store.updateMeaning(
+                id: created.id, meaning: offline, candidates: [offline], silent: true
+            )
+        } else {
+            store.setTranslating(true, id: created.id)
+        }
+
         Task {
             let results = await TranslationService.candidates(for: created.word)
             await MainActor.run {
-                guard let current = store.words.first(where: { $0.id == created.id }),
-                      current.meaning.isEmpty else { return }
+                store.setTranslating(false, id: created.id)
+                guard let current = store.words.first(where: { $0.id == created.id }) else { return }
+                // 用户已手动改过释义则不覆盖；否则网络首个候选作为释义。
+                let userEdited = !current.meaning.isEmpty && current.meaning != offline
+                let nextMeaning = userEdited ? current.meaning : (results.first ?? current.meaning)
+                let nextCandidates = results.isEmpty ? current.candidates : results
                 store.updateMeaning(
                     id: created.id,
-                    meaning: results.first ?? "",
-                    candidates: results,
+                    meaning: nextMeaning,
+                    candidates: nextCandidates,
                     silent: true
                 )
             }
@@ -232,21 +246,35 @@ private struct WordCard: View {
                 .buttonStyle(.plain)
             }
 
-            TextField("释义", text: meaningBinding)
-                .accessibilityIdentifier("meaning-\(record.id)")
-                .textFieldStyle(.plain)
-                .autocorrectionDisabled(true)
-                .focused($meaningFocused)
-                .onSubmit {
-                    let value = MeaningDisplay.display(draft: meaningDraft, stored: record.meaning)
-                    store.updateMeaning(id: record.id, meaning: value)
-                    meaningDraft = nil
+            ZStack(alignment: .leading) {
+                TextField("释义", text: meaningBinding)
+                    .accessibilityIdentifier("meaning-\(record.id)")
+                    .textFieldStyle(.plain)
+                    .autocorrectionDisabled(true)
+                    .focused($meaningFocused)
+                    .onSubmit {
+                        let value = MeaningDisplay.display(draft: meaningDraft, stored: record.meaning)
+                        store.updateMeaning(id: record.id, meaning: value)
+                        meaningDraft = nil
+                    }
+                    .onChange(of: record.meaning) { _ in
+                        let discard = MeaningDisplay.shouldDiscardDraft(isFocused: meaningFocused)
+                        if discard { meaningDraft = nil }
+                    }
+                    .accessibilityLabel("\(record.word) 的中文释义")
+
+                if store.translatingIDs.contains(record.id)
+                    && MeaningDisplay.display(draft: meaningDraft, stored: record.meaning).isEmpty {
+                    Text("翻译中…")
+                        .font(.subheadline)
+                        .foregroundStyle(.tertiary)
+                        .allowsHitTesting(false)
+                        .accessibilityIdentifier("translating-\(record.id)")
                 }
-                .onChange(of: record.meaning) { _ in
-                    let discard = MeaningDisplay.shouldDiscardDraft(isFocused: meaningFocused)
-                    if discard { meaningDraft = nil }
-                }
-                .accessibilityLabel("\(record.word) 的中文释义")
+            }
+            .onChange(of: store.translatingIDs.contains(record.id)) { translating in
+                if !translating { meaningDraft = nil }
+            }
         }
         .accessibilityIdentifier("wordCard-\(record.id)")
         .padding(14)
