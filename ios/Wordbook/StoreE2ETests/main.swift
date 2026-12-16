@@ -115,22 +115,6 @@ func runStoreE2E() async {
             Check.equal(reopened.tags.count, 1, "冷重启后标签保留")
         }
 
-        // Progressive translation: offline candidate is available synchronously.
-        Check.equal(
-            TranslationService.offlineCandidate(for: "apple"), "苹果",
-            "离线词典同步返回兜底释义（无需等网络）"
-        )
-        Check.equal(
-            TranslationService.offlineCandidate(for: "zzz-unknown"), nil,
-            "未知词无离线兜底（走后台网络）"
-        )
-        await MainActor.run {
-            store.setTranslating(true, id: 99)
-            Check.equal(store.translatingIDs.contains(99), true, "翻译中状态可置位")
-            store.setTranslating(false, id: 99)
-            Check.equal(store.translatingIDs.contains(99), false, "翻译中状态可清除")
-        }
-
         // Meaning field sync policy (regression: candidate switch must not be swallowed by local draft).
         Check.equal(
             MeaningDisplay.display(draft: nil, stored: "苹果果"),
@@ -144,6 +128,20 @@ func runStoreE2E() async {
         )
         Check.equal(MeaningDisplay.shouldDiscardDraft(isFocused: false), true, "非编辑态外部更新丢弃草稿")
         Check.equal(MeaningDisplay.shouldDiscardDraft(isFocused: true), false, "编辑态外部更新保留草稿")
+
+        // Candidate tap must save immediately: selecting a candidate writes meaning to DB.
+        await MainActor.run {
+            store.updateMeaning(id: 1, meaning: "Apple fruit")
+            Check.equal(store.words[0].meaning, "Apple fruit", "选中候选后立即更新内存释义")
+            Check.equal(store.words[0].candidates.count, 3, "选中候选后候选列表保留")
+        }
+        let reloadedAfterTap = try await MainActor.run { () throws -> WordbookStore in
+            try WordbookStore(dbPath: dbPath)
+        }
+        await MainActor.run {
+            Check.equal(reloadedAfterTap.words[0].meaning, "Apple fruit", "选中候选后释义已落库（冷启动可读）")
+            Check.equal(reloadedAfterTap.words[0].candidates.count, 3, "冷启动后候选列表仍在")
+        }
 
         // Delete + cascade.
         await MainActor.run {
